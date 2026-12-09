@@ -146,7 +146,10 @@ def _add_missing_columns():
     db.create_all() never alters existing tables. Add columns introduced
     after the first release so older databases keep working.
     """
-    new_columns = {"progress": {"diet_followed": "BOOLEAN"}}
+    new_columns = {
+        "users": {"equipment": "VARCHAR(50)"},
+        "progress": {"diet_followed": "BOOLEAN"},
+    }
 
     inspector = inspect(db.engine)
     for table, columns in new_columns.items():

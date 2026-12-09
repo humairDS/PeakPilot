@@ -29,6 +29,7 @@ def save_profile():
         "conditions": (data.get("conditions") or "").strip(),
         "sleep": to_float(data.get("sleep")),
         "water": to_float(data.get("water")),
+        "equipment": (data.get("equipment") or "").strip()[:50],
     }
 
     error = validate_profile(profile)
@@ -53,6 +54,7 @@ def save_profile():
     user.conditions = profile["conditions"]
     user.sleep = profile["sleep"]
     user.water = profile["water"]
+    user.equipment = profile["equipment"] or None
 
     db.session.commit()
 
@@ -85,5 +87,6 @@ def get_profile():
             "conditions": user.conditions,
             "sleep": user.sleep,
             "water": user.water,
+            "equipment": user.equipment,
         },
     })

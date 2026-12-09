@@ -61,9 +61,14 @@ def _call_gemini(prompt, max_tokens):
     errors = []
 
     for model in models:
+        model_config = dict(config)
+        if model.startswith("gemini-2.5"):
+            # Turn off "thinking" on 2.5 models: much faster, same quality here.
+            model_config["thinking_config"] = {"thinking_budget": 0}
+
         try:
             response = client.models.generate_content(
-                model=model, contents=prompt, config=config
+                model=model, contents=prompt, config=model_config
             )
         except Exception as exc:  # overloaded, quota, retired model, network...
             code = getattr(exc, "code", None)
@@ -130,6 +135,7 @@ def _user_block(user, include_training=True):
             f"- Workout days per week: {user.workout_days}",
             f"- Preferred workout type: {user.workout_type}",
             f"- Session duration: {user.duration} minutes",
+            f"- Available equipment: {user.equipment or 'not specified, assume bodyweight only'}",
             f"- Average sleep: {user.sleep} hours",
             f"- Daily water intake: {user.water} liters",
         ]
@@ -197,6 +203,7 @@ Requirements:
 - Each workout must fit within {user.duration} minutes.
 - Include warm-up and cool-down.
 - Include sets, reps and rest time for every exercise.
+- Only include exercises that can be done with the available equipment.
 - Avoid exercises that may be unsafe given the medical conditions.
 - Vary the workouts across the week.
 - Add one nutrition tip for each day.
@@ -226,6 +233,7 @@ Instructions:
 - Keep the same fitness goal.
 - Create exactly {user.workout_days} workout days of at most {user.duration} minutes.
 - Include warm-up, cool-down, sets, reps and rest time.
+- Only include exercises that can be done with the available equipment.
 - Avoid exercises that may be unsafe given the medical conditions.
 - Add one nutrition tip for each day.
 
@@ -277,6 +285,8 @@ Requirements:
 - Give estimated calories for each meal; they must add up to daily_calories.
 - Give daily protein, carbohydrate and fat targets in grams.
 - Respect the diet preference and avoid foods that conflict with the medical conditions.
+- If the diet preference names a cuisine or region (e.g. Pakistani, desi, Arabic), build the meals from
+  everyday dishes of that cuisine (e.g. roti, daal, chicken karahi) with realistic portions.
 - Use foods that are easy to find and give portion sizes.
 
 Return ONLY valid JSON in this format:
@@ -304,6 +314,8 @@ Requirements:
 - Include Breakfast, Lunch, Dinner and 2 healthy snacks.
 - Give estimated calories for each meal; they must add up to daily_calories.
 - Respect the diet preference and avoid foods that conflict with the medical conditions.
+- If the diet preference names a cuisine or region (e.g. Pakistani, desi, Arabic), build the meals from
+  everyday dishes of that cuisine (e.g. roti, daal, chicken karahi) with realistic portions.
 
 Return ONLY valid JSON in this format:
 {MEAL_FORMAT}

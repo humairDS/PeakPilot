@@ -14,7 +14,7 @@ progress_bp = Blueprint("progress", __name__)
 def _serialize(p):
     return {
         "id": p.id,
-        "created_at": p.created_at.strftime("%Y-%m-%d %H:%M"),
+        "created_at": p.created_at.isoformat() + "Z",  # UTC; the browser shows local time
         "weight": p.weight,
         "body_fat": p.body_fat,
         "sleep": p.sleep,

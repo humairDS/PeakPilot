@@ -31,6 +31,13 @@ const WORKOUT_TYPE_OPTIONS = [
   "mixed",
 ];
 
+const EQUIPMENT_OPTIONS = [
+  "full gym access",
+  "home — dumbbells only",
+  "home — resistance bands",
+  "bodyweight only (no equipment)",
+];
+
 function Profile() {
   const [sidebarProfile, setSidebarProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -52,6 +59,7 @@ function Profile() {
     conditions: "",
     sleep: "",
     water: "",
+    equipment: "",
   });
 
   const fetchProfile = async () => {
@@ -77,6 +85,7 @@ function Profile() {
           conditions: profileData.profile.conditions ?? "",
           sleep: profileData.profile.sleep ?? "",
           water: profileData.profile.water ?? "",
+          equipment: profileData.profile.equipment ?? "",
         });
       }
 
@@ -118,6 +127,7 @@ function Profile() {
       conditions: profile.conditions || "",
       sleep: profile.sleep === "" ? null : parseFloat(profile.sleep),
       water: profile.water === "" ? null : parseFloat(profile.water),
+      equipment: profile.equipment || "",
     };
 
     setSaving(true);
@@ -335,6 +345,18 @@ function Profile() {
                   placeholder="e.g. 2.5"
                 />
               </div>
+
+              <div className="form-group">
+                <label>Equipment Available</label>
+                <select name="equipment" value={profile.equipment} onChange={handleChange}>
+                  <option value="" disabled>Select equipment access</option>
+                  {EQUIPMENT_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option.charAt(0).toUpperCase() + option.slice(1)}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <p className="sub-heading">Diet &amp; health notes</p>
@@ -346,7 +368,7 @@ function Profile() {
                   name="diet"
                   value={profile.diet}
                   onChange={handleChange}
-                  placeholder="e.g. balanced, vegetarian, keto, high-protein"
+                  placeholder="e.g. desi / Pakistani, halal, vegetarian, high-protein"
                 />
               </div>
 

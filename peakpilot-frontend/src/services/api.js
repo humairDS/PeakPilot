@@ -35,7 +35,8 @@ api.interceptors.response.use(
 
       if (!redirecting) {
         redirecting = true;
-        window.location.href = "/login?expired=1";
+        sessionStorage.setItem("sessionExpiredMessage", "Your session expired. Please log in again.");
+        window.location.href = "/login";
       }
     }
 

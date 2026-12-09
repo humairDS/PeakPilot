@@ -301,7 +301,14 @@ function Progress() {
                   )}
 
                   <div className="entry-footer">
-                    <span>{entry.created_at || "N/A"}</span>
+                    <span>
+                      {entry.created_at
+                        ? new Date(entry.created_at).toLocaleString(undefined, {
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          })
+                        : "N/A"}
+                    </span>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       {entry.diet_followed != null && (
                         <span
