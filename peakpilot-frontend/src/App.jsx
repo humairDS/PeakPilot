@@ -1,12 +1,16 @@
 import "./App.css";
+import { lazy, Suspense } from "react";
 import {
   BrowserRouter,
   Routes,
   Route,
+  Navigate,
 } from "react-router-dom";
 
 import Dashboard from "./pages/Dashboard";
 import Meal from "./pages/Meal";
+// Loaded on demand: it pulls in the charting library.
+const DietCheck = lazy(() => import("./pages/DietCheck"));
 import Workout from "./pages/Workout";
 import Progress from "./pages/Progress";
 import Profile from "./pages/Profile";
@@ -36,6 +40,17 @@ function App() {
           element={
             <ProtectedRoute>
               <Meal />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/diet-check"
+          element={
+            <ProtectedRoute>
+              <Suspense fallback={<div className="dashboard-loading">Loading...</div>}>
+                <DietCheck />
+              </Suspense>
             </ProtectedRoute>
           }
         />
@@ -75,6 +90,7 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   );

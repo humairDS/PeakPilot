@@ -38,11 +38,16 @@ def _load_models():
     calorie_path = os.path.join(MODELS_DIR, "calorie_model.joblib")
     intensity_path = os.path.join(MODELS_DIR, "intensity_model.joblib")
 
-    if os.path.exists(calorie_path):
-        _models["calorie"] = joblib.load(calorie_path)
+    try:
+        if os.path.exists(calorie_path):
+            _models["calorie"] = joblib.load(calorie_path)
 
-    if os.path.exists(intensity_path):
-        _models["intensity"] = joblib.load(intensity_path)
+        if os.path.exists(intensity_path):
+            _models["intensity"] = joblib.load(intensity_path)
+    except Exception as exc:  # e.g. scikit-learn version mismatch on the server
+        print(f"[ml] Could not load saved models, using formula fallback: {exc}")
+        _models["calorie"] = None
+        _models["intensity"] = None
 
     _models["loaded"] = True
 
@@ -64,6 +69,24 @@ def _build_feature_row(profile):
         "goal": (profile.get("goal") or "maintenance"),
         "activity": (profile.get("activity") or "moderately active"),
     }])[FEATURE_COLUMNS]
+
+
+def profile_from_user(user):
+    """Build the model's input dict from a User, using the latest logged weight."""
+    from utils.helpers import current_weight
+
+    return {
+        "age": user.age,
+        "gender": user.gender,
+        "height": user.height,
+        "weight": current_weight(user),
+        "goal_weight": user.goal_weight,
+        "goal": user.goal,
+        "activity": user.activity,
+        "workout_days": user.workout_days,
+        "sleep": user.sleep,
+        "water": user.water,
+    }
 
 
 def get_recommendation(profile):
@@ -90,8 +113,6 @@ def get_recommendation(profile):
     _load_models()
 
     row = _build_feature_row(profile)
-
-    macros = calculate_macros(0, profile.get("goal"))  # placeholder, recomputed below
 
     if _models["calorie"] is not None and _models["intensity"] is not None:
         target_calories = float(_models["calorie"].predict(row)[0])

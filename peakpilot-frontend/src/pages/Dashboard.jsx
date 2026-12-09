@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Layout from "../components/layout/Layout";
 import api from "../services/api";
 import { getMlRecommendation } from "../services/ml";
+import { getDietCheck } from "../services/meal";
 
 function Dashboard() {
   const [data, setData] = useState(null);
@@ -11,6 +12,8 @@ function Dashboard() {
 
   const [mlRecommendation, setMlRecommendation] = useState(null);
   const [mlLoading, setMlLoading] = useState(true);
+
+  const [dietCheck, setDietCheck] = useState(null);
 
   const loadDashboard = useCallback(async () => {
     setLoading(true);
@@ -53,6 +56,7 @@ function Dashboard() {
     };
 
     loadMlRecommendation();
+    getDietCheck().then(setDietCheck).catch(() => setDietCheck(null));
   }, []);
 
   // ---- Safe destructuring with sane defaults ----
@@ -567,6 +571,79 @@ function Dashboard() {
               </div>
             </div>
 
+            {/* DIET CHECK */}
+            <div className="dashboard-card">
+              <div className="dashboard-card-head">
+                <div>
+                  <h2 className="dashboard-card-title">Diet check</h2>
+                  <p className="dashboard-card-subtitle">
+                    Is your meal plan working? Based on your logged weigh-ins.
+                  </p>
+                </div>
+                <Link to="/diet-check" className="badge badge-brand">
+                  Open diet check
+                </Link>
+              </div>
+
+              <div className="dashboard-card-body">
+                {dietCheck?.status === "ok" ? (
+                  <>
+                    <div className="insight-grid">
+                      <div className="insight-tile">
+                        <div className="insight-label">Verdict</div>
+                        <div className="insight-value">{dietCheck.verdict_label}</div>
+                        <div className="insight-note">
+                          Last {dietCheck.window.days} days, {dietCheck.window.entries} weigh-ins.
+                        </div>
+                      </div>
+                      <div className="insight-tile">
+                        <div className="insight-label">Plan accuracy</div>
+                        <div className="insight-value">{dietCheck.prediction_accuracy}%</div>
+                        <div className="insight-note">Predicted vs real weight change.</div>
+                      </div>
+                      <div className="insight-tile">
+                        <div className="insight-label">Weekly change</div>
+                        <div className="insight-value">
+                          {dietCheck.actual_weekly_change > 0 ? "+" : ""}
+                          {dietCheck.actual_weekly_change} kg
+                        </div>
+                        <div className="insight-note">
+                          Goal pace: {dietCheck.goal_weekly_change > 0 ? "+" : ""}
+                          {dietCheck.goal_weekly_change} kg/week.
+                        </div>
+                      </div>
+                      <div className="insight-tile">
+                        <div className="insight-label">Recommended</div>
+                        <div className="insight-value">{dietCheck.recommended_calories} kcal</div>
+                        <div className="insight-note">Daily calorie target.</div>
+                      </div>
+                    </div>
+                    <div style={{ marginTop: "18px" }} className="coach-card">
+                      <h3>What to do</h3>
+                      <p>{dietCheck.advice}</p>
+                    </div>
+                  </>
+                ) : (
+                  <div className="showcase-list">
+                    <Link to="/progress" className="showcase-item">
+                      <div className="showcase-item-main">
+                        <p className="showcase-item-title">
+                          {dietCheck?.status === "incomplete_profile"
+                            ? "Complete your profile"
+                            : "Keep logging your weight"}
+                        </p>
+                        <p className="showcase-item-meta">
+                          {dietCheck?.message ||
+                            "Log your weight for about a week to see how accurate your diet is."}
+                        </p>
+                      </div>
+                      <div className="showcase-item-value">→</div>
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </div>
+
             {/* PROGRESS INTELLIGENCE */}
             <div className="dashboard-card">
               <div className="dashboard-card-head">
@@ -731,6 +808,16 @@ function Dashboard() {
 
               <div className="dashboard-card-body">
                 <div className="showcase-list">
+                  <Link to="/diet-check" className="showcase-item">
+                    <div className="showcase-item-main">
+                      <p className="showcase-item-title">Run Diet Check</p>
+                      <p className="showcase-item-meta">
+                        See if your meal plan is working and what to change
+                      </p>
+                    </div>
+                    <div className="showcase-item-value">→</div>
+                  </Link>
+
                   <Link to="/meal" className="showcase-item">
                     <div className="showcase-item-main">
                       <p className="showcase-item-title">Open Meal Plan</p>

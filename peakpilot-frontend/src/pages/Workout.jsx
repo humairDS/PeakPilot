@@ -3,6 +3,7 @@ import Layout from "../components/layout/Layout";
 import WorkoutDayCard from "../components/workout/WorkoutDayCard";
 import { getDashboard } from "../services/dashboard";
 import { regenerateWorkoutPlan } from "../services/workout";
+import { errorMessage } from "../services/api";
 
 function Workout() {
   const [dashboardData, setDashboardData] = useState(null);
@@ -12,7 +13,6 @@ function Workout() {
 
   const fetchWorkout = async () => {
     try {
-      setLoading(true);
       const data = await getDashboard();
       setDashboardData(data);
     } catch (error) {
@@ -33,10 +33,9 @@ function Workout() {
       setRegenerating(true);
       await regenerateWorkoutPlan();
       await fetchWorkout();
-      setStatusMsg({ type: "success", text: "Workout plan regenerated successfully." });
+      setStatusMsg({ type: "success", text: "New workout plan created." });
     } catch (error) {
-      console.error("Workout regenerate failed:", error);
-      setStatusMsg({ type: "error", text: "Failed to regenerate workout plan." });
+      setStatusMsg({ type: "error", text: errorMessage(error, "Failed to generate a workout plan.") });
     } finally {
       setRegenerating(false);
     }
@@ -61,7 +60,13 @@ function Workout() {
           <div className="dashboard-error-card">
             <h2>Couldn't load your workout plan</h2>
             <p>Something went wrong fetching your data. Please try again.</p>
-            <button className="primary-btn" onClick={fetchWorkout}>
+            <button
+              className="primary-btn"
+              onClick={() => {
+                setLoading(true);
+                fetchWorkout();
+              }}
+            >
               Try again
             </button>
           </div>
@@ -88,7 +93,11 @@ function Workout() {
             onClick={handleRegenerate}
             disabled={regenerating}
           >
-            {regenerating ? "Regenerating..." : "Regenerate Workout Plan"}
+            {regenerating
+              ? "Generating (up to a minute)..."
+              : workoutPlan.length
+              ? "Regenerate Workout Plan"
+              : "Generate Workout Plan"}
           </button>
         </div>
       </div>
@@ -101,7 +110,7 @@ function Workout() {
         <div className="workout-card">
           <div className="panel-body">
             <div className="empty-state">
-              No workout plan found yet — click "Regenerate Workout Plan" to create one.
+              No workout plan yet. Complete your profile, then click "Generate Workout Plan".
             </div>
           </div>
         </div>

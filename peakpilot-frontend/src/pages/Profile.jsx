@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Layout from "../components/layout/Layout";
 import { getProfile, saveProfile } from "../services/profile";
 import { getDashboard } from "../services/dashboard";
+import { errorMessage } from "../services/api";
 
 const GENDER_OPTIONS = ["male", "female"];
 
@@ -126,13 +127,9 @@ function Profile() {
       setStatusMsg({ type: "success", text: "Profile saved successfully." });
       await fetchProfile();
     } catch (error) {
-      console.error("Profile save failed:", error);
-      console.log("Backend error response:", error?.response?.data);
       setStatusMsg({
         type: "error",
-        text:
-          error?.response?.data?.message ||
-          "Failed to save profile. Please check your details and try again.",
+        text: errorMessage(error, "Failed to save profile. Please check your details and try again."),
       });
     } finally {
       setSaving(false);
@@ -239,6 +236,7 @@ function Profile() {
                   type="number"
                   step="0.1"
                   name="goalWeight"
+                  required
                   value={profile.goalWeight}
                   onChange={handleChange}
                   placeholder="e.g. 75"
@@ -279,6 +277,7 @@ function Profile() {
                   min="1"
                   max="7"
                   name="workoutDays"
+                  required
                   value={profile.workoutDays}
                   onChange={handleChange}
                   placeholder="e.g. 4"
@@ -302,6 +301,9 @@ function Profile() {
                 <input
                   type="number"
                   name="duration"
+                  required
+                  min="15"
+                  max="180"
                   value={profile.duration}
                   onChange={handleChange}
                   placeholder="e.g. 60"
@@ -314,6 +316,7 @@ function Profile() {
                   type="number"
                   step="0.1"
                   name="sleep"
+                  required
                   value={profile.sleep}
                   onChange={handleChange}
                   placeholder="e.g. 7"
@@ -326,6 +329,7 @@ function Profile() {
                   type="number"
                   step="0.1"
                   name="water"
+                  required
                   value={profile.water}
                   onChange={handleChange}
                   placeholder="e.g. 2.5"

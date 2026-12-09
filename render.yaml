@@ -1,0 +1,26 @@
+# Render Blueprint for the PeakPilot backend (free plan).
+# Render dashboard -> New -> Blueprint -> pick this repository.
+# You will be asked for the values marked "sync: false".
+services:
+  - type: web
+    name: peakpilot-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # 1 worker keeps memory under the free 512 MB; threads handle slow AI calls.
+    startCommand: gunicorn app:app --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.9
+      - key: SECRET_KEY
+        generateValue: true
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL        # Neon connection string (postgresql://...)
+        sync: false
+      - key: GEMINI_API_KEY      # from https://aistudio.google.com/apikey
+        sync: false
+      - key: FRONTEND_URL        # your Vercel URL, e.g. https://peakpilot.vercel.app
+        sync: false

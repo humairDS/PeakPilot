@@ -1,85 +1,78 @@
+from datetime import datetime, time
+
 from flask import Blueprint, request, jsonify
+from flask_jwt_extended import jwt_required, get_jwt_identity
+
 from database.db import db
-from models.user import User
-import json
 from models.progress import Progress
-from flask_jwt_extended import jwt_required,get_jwt_identity
-from datetime import datetime 
-from utils.validators import validate_weight
+from utils.helpers import to_float, to_int, to_bool
+from utils.validators import validate_progress
 
 progress_bp = Blueprint("progress", __name__)
 
 
-# Add Progress
+def _serialize(p):
+    return {
+        "id": p.id,
+        "created_at": p.created_at.strftime("%Y-%m-%d %H:%M"),
+        "weight": p.weight,
+        "body_fat": p.body_fat,
+        "sleep": p.sleep,
+        "water": p.water,
+        "energy": p.energy,
+        "workout_completed": bool(p.workout_completed),
+        "diet_followed": p.diet_followed,
+        "notes": p.notes,
+    }
+
+
 @progress_bp.route("/progress", methods=["POST"])
 @jwt_required()
 def add_progress():
+    data = request.get_json(silent=True) or {}
 
-    data = request.json
+    values = {
+        "weight": to_float(data.get("weight")),
+        "body_fat": to_float(data.get("body_fat")),
+        "sleep": to_float(data.get("sleep")),
+        "water": to_float(data.get("water")),
+        "energy": to_int(data.get("energy")),
+        "workout_completed": bool(to_bool(data.get("workout_completed"))),
+        "diet_followed": to_bool(data.get("diet_followed")),
+        "notes": (data.get("notes") or "").strip() or None,
+    }
 
-    error = validate_weight(data.get("weight"))
-
+    error = validate_progress(values)
     if error:
-        return jsonify({
-            "success": False,
-            "message": error
-        }), 400
-    
+        return jsonify({"success": False, "message": error}), 400
+
     user_id = int(get_jwt_identity())
 
-    today = datetime.utcnow().date()
-
-    existing_progress = (
+    # One entry per day: logging again today updates today's entry.
+    start_of_today = datetime.combine(datetime.utcnow().date(), time.min)
+    today_entry = (
         Progress.query
-        .filter_by(user_id=user_id)
-        .all()
+        .filter(Progress.user_id == user_id, Progress.created_at >= start_of_today)
+        .order_by(Progress.created_at.desc())
+        .first()
     )
 
-    today_progress = None
-
-    for p in existing_progress:
-        if p.created_at.date() == today:
-            today_progress = p
-            break
-
-    if today_progress:
-
-            today_progress.weight = data.get("weight")
-            today_progress.body_fat = data.get("body_fat")
-            today_progress.sleep = data.get("sleep")
-            today_progress.water = data.get("water")
-            today_progress.energy = data.get("energy")
-            today_progress.workout_completed = data.get("workout_completed", False)
-            today_progress.notes = data.get("notes")
-
+    if today_entry:
+        for field, value in values.items():
+            setattr(today_entry, field, value)
+        message = "Today's progress entry was updated."
     else:
-
-            progress = Progress(
-                user_id=user_id,
-                weight=data.get("weight"),
-                body_fat=data.get("body_fat"),
-                sleep=data.get("sleep"),
-                water=data.get("water"),
-                energy=data.get("energy"),
-                workout_completed=data.get("workout_completed", False),
-                notes=data.get("notes")
-            )
-
-            db.session.add(progress)
+        db.session.add(Progress(user_id=user_id, **values))
+        message = "Progress added successfully."
 
     db.session.commit()
 
-    return jsonify({
-        "success":True,
-        "message": "Progress added successfully"
-    })
+    return jsonify({"success": True, "message": message})
 
 
-# Get Progress
 @progress_bp.route("/progress", methods=["GET"])
 @jwt_required()
 def get_progress():
-    
     user_id = int(get_jwt_identity())
 
     progress = (
@@ -89,18 +82,4 @@ def get_progress():
         .all()
     )
 
-    result = []
-
-    for p in progress:
-        result.append({
-            "created_at": p.created_at.strftime("%Y-%m-%d %H:%M"),
-            "weight": p.weight,
-            "body_fat": p.body_fat,
-            "sleep": p.sleep,
-            "water": p.water,
-            "energy": p.energy,
-            "workout_completed": p.workout_completed,
-            "notes": p.notes
-        })
-
-    return jsonify(result)
+    return jsonify([_serialize(p) for p in progress])

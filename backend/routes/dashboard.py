@@ -120,10 +120,12 @@ def dashboard():
 
     weekly_weight_change = 0
 
-    if len(weekly_progress) >= 2:
+    weekly_progress_for_weight = [p for p in weekly_progress if p.weight is not None]
 
-        oldest = weekly_progress[0]
-        newest = weekly_progress[-1]
+    if len(weekly_progress_for_weight) >= 2:
+
+        oldest = weekly_progress_for_weight[0]
+        newest = weekly_progress_for_weight[-1]
 
         weekly_weight_change = round(
             newest.weight - oldest.weight,
@@ -170,10 +172,10 @@ def dashboard():
         )
 
     if first_progress and latest_progress:
-        weight_change = latest_progress.weight - first_progress.weight
+        weight_change = round(latest_progress.weight - first_progress.weight, 1)
 
     if current_weight is not None and goal_weight is not None:
-        weight_remaining = abs(current_weight - goal_weight)
+        weight_remaining = round(abs(current_weight - goal_weight), 1)
 
     if (
         user.weight is not None and

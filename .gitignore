@@ -1,7 +1,21 @@
+# Python
 peakpilot_venv/
 venv/
+.venv/
 env/
 __pycache__/
 *.pyc
+
+# Secrets (keep the .example files)
 .env
-instance/peakpilot.db
+.env.*
+!.env.example
+
+# Local databases (production uses PostgreSQL)
+*.db
+*.sqlite3
+instance/
+
+# Node / build output
+node_modules/
+dist/

@@ -869,6 +869,18 @@ textarea {
   color: #ffc3c3;
 }
 
+.inline-alert.warning {
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  color: #fde3b0;
+}
+
+.inline-alert.info {
+  background: rgba(100, 210, 255, 0.1);
+  border: 1px solid rgba(100, 210, 255, 0.24);
+  color: #cdeffd;
+}
+
 /* ------------------------------
    DASHBOARD V3 — ULTRA RICH
 ------------------------------ */

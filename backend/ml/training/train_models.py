@@ -4,6 +4,12 @@ Trains PeakPilot's ML recommendation models:
 1. Regression model -> predicts daily target_calories
 2. Classification model -> predicts workout_intensity (Low/Moderate/High)
 
+For each task several candidate algorithms are trained on the same split.
+The best one on the held-out test set is saved, and every candidate's
+score is recorded in metrics.json so the comparison is visible in the app.
+Models are saved compressed and kept small so they fit on free hosting
+(512 MB RAM).
+
 Both models are trained on ml/dataset/fitness_dataset.csv (see
 ml/training/generate_dataset.py). Trained artifacts + a fitted
 preprocessing encoder are saved to ml/saved_models/, and accuracy
@@ -21,7 +27,14 @@ import numpy as np
 import pandas as pd
 
 from sklearn.model_selection import train_test_split
-from sklearn.ensemble import RandomForestRegressor, RandomForestClassifier
+from sklearn.ensemble import (
+    RandomForestRegressor,
+    RandomForestClassifier,
+    HistGradientBoostingRegressor,
+    HistGradientBoostingClassifier,
+)
+from sklearn.linear_model import LinearRegression, LogisticRegression
+from sklearn.preprocessing import StandardScaler
 from sklearn.preprocessing import OneHotEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
@@ -51,60 +64,90 @@ def build_preprocessor():
     )
 
 
-def train_calorie_model(X_train, X_test, y_train, y_test):
-    pipeline = Pipeline(steps=[
-        ("preprocess", build_preprocessor()),
-        ("model", RandomForestRegressor(
-            n_estimators=300,
-            max_depth=12,
-            random_state=RANDOM_STATE,
-            n_jobs=-1,
+def _scaled_preprocessor():
+    """Linear models need scaled numeric features; trees do not."""
+    return ColumnTransformer(
+        transformers=[
+            ("cat", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL_FEATURES),
+            ("num", StandardScaler(), NUMERIC_FEATURES),
+        ],
+    )
+
+
+def calorie_candidates():
+    return {
+        "LinearRegression": (_scaled_preprocessor, LinearRegression()),
+        "RandomForestRegressor": (build_preprocessor, RandomForestRegressor(
+            n_estimators=100, max_depth=10, random_state=RANDOM_STATE, n_jobs=-1,
         )),
-    ])
-
-    pipeline.fit(X_train, y_train)
-
-    predictions = pipeline.predict(X_test)
-
-    mae = mean_absolute_error(y_test, predictions)
-    r2 = r2_score(y_test, predictions)
-
-    metrics = {
-        "mae": round(float(mae), 2),
-        "r2_score": round(float(r2), 4),
-        "test_samples": int(len(y_test)),
+        "HistGradientBoostingRegressor": (build_preprocessor, HistGradientBoostingRegressor(
+            random_state=RANDOM_STATE,
+        )),
     }
 
-    return pipeline, metrics
+
+def intensity_candidates():
+    return {
+        "LogisticRegression": (_scaled_preprocessor, LogisticRegression(
+            max_iter=2000, class_weight="balanced",
+        )),
+        "RandomForestClassifier": (build_preprocessor, RandomForestClassifier(
+            n_estimators=150, max_depth=10, random_state=RANDOM_STATE, n_jobs=-1,
+            class_weight="balanced",
+        )),
+        "HistGradientBoostingClassifier": (build_preprocessor, HistGradientBoostingClassifier(
+            random_state=RANDOM_STATE, class_weight="balanced",
+        )),
+    }
+
+
+def train_calorie_model(X_train, X_test, y_train, y_test):
+    results, best = [], None
+
+    for name, (preprocessor, model) in calorie_candidates().items():
+        pipeline = Pipeline(steps=[("preprocess", preprocessor()), ("model", model)])
+        pipeline.fit(X_train, y_train)
+        predictions = pipeline.predict(X_test)
+
+        score = {
+            "type": name,
+            "mae": round(float(mean_absolute_error(y_test, predictions)), 2),
+            "r2_score": round(float(r2_score(y_test, predictions)), 4),
+        }
+        results.append(score)
+
+        if best is None or score["r2_score"] > best[1]["r2_score"]:
+            best = (pipeline, score)
+
+    pipeline, score = best
+    return pipeline, {**score, "test_samples": int(len(y_test)), "candidates": results}
 
 
 def train_intensity_model(X_train, X_test, y_train, y_test):
-    pipeline = Pipeline(steps=[
-        ("preprocess", build_preprocessor()),
-        ("model", RandomForestClassifier(
-            n_estimators=300,
-            max_depth=12,
-            random_state=RANDOM_STATE,
-            n_jobs=-1,
-            class_weight="balanced",
-        )),
-    ])
+    results, best = [], None
 
-    pipeline.fit(X_train, y_train)
+    for name, (preprocessor, model) in intensity_candidates().items():
+        pipeline = Pipeline(steps=[("preprocess", preprocessor()), ("model", model)])
+        pipeline.fit(X_train, y_train)
+        predictions = pipeline.predict(X_test)
 
-    predictions = pipeline.predict(X_test)
+        score = {
+            "type": name,
+            "accuracy": round(float(accuracy_score(y_test, predictions)), 4),
+            "f1_macro": round(float(f1_score(y_test, predictions, average="macro")), 4),
+        }
+        results.append(score)
 
-    accuracy = accuracy_score(y_test, predictions)
-    f1 = f1_score(y_test, predictions, average="macro")
+        if best is None or score["f1_macro"] > best[1]["f1_macro"]:
+            best = (pipeline, score)
 
-    metrics = {
-        "accuracy": round(float(accuracy), 4),
-        "f1_macro": round(float(f1), 4),
+    pipeline, score = best
+    return pipeline, {
+        **score,
         "test_samples": int(len(y_test)),
         "classes": sorted(pd.unique(y_test).tolist()),
+        "candidates": results,
     }
-
-    return pipeline, metrics
 
 
 def main():
@@ -143,18 +186,15 @@ def main():
 
     os.makedirs(MODELS_DIR, exist_ok=True)
 
-    joblib.dump(calorie_pipeline, os.path.join(MODELS_DIR, "calorie_model.joblib"))
-    joblib.dump(intensity_pipeline, os.path.join(MODELS_DIR, "intensity_model.joblib"))
+    joblib.dump(calorie_pipeline, os.path.join(MODELS_DIR, "calorie_model.joblib"), compress=3)
+    joblib.dump(intensity_pipeline, os.path.join(MODELS_DIR, "intensity_model.joblib"), compress=3)
+
+    import sklearn
 
     metrics = {
-        "calorie_model": {
-            "type": "RandomForestRegressor",
-            **calorie_metrics,
-        },
-        "intensity_model": {
-            "type": "RandomForestClassifier",
-            **intensity_metrics,
-        },
+        "calorie_model": calorie_metrics,
+        "intensity_model": intensity_metrics,
+        "sklearn_version": sklearn.__version__,
         "feature_columns": feature_cols,
         "training_samples": int(len(df)),
     }

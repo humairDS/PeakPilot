@@ -225,15 +225,58 @@ function ModelPerformance() {
 
             <div className="dashboard-card-body">
               <p style={{ color: "var(--text-soft)", lineHeight: 1.7 }}>
-                Both models are Random Forests trained on{" "}
+                Both models were trained on{" "}
                 <strong>{metrics.training_samples}</strong> synthetic samples,
                 generated from established BMR/TDEE fitness formulas
                 (Mifflin-St Jeor equation) with realistic human-measurement
                 noise added, since no real-world dataset was available at
                 build time. An 80/20 train/test split was used, and all
-                metrics above are computed on the unseen 20% test portion
-                only.
+                metrics are computed on the unseen 20% test portion only.
               </p>
+              <p style={{ color: "var(--text-soft)", lineHeight: 1.7 }}>
+                Several algorithms were trained on the same split and the best
+                one was kept: <strong>{calorieModel.type}</strong> for calories
+                (highest R²) and <strong>{intensityModel.type}</strong> for
+                intensity (highest macro F1).
+              </p>
+
+              {(calorieModel.candidates || intensityModel.candidates) && (
+                <>
+                  <p className="sub-heading" style={{ marginTop: "20px" }}>
+                    Algorithm comparison (test set)
+                  </p>
+                  <div className="list-stack">
+                    {(calorieModel.candidates || []).map((c) => (
+                      <div className="exercise-item" key={`cal-${c.type}`}>
+                        <p className="exercise-name">
+                          {c.type}
+                          {c.type === calorieModel.type ? " ✓" : ""}
+                        </p>
+                        <div className="exercise-meta">
+                          <span className="exercise-meta-chip">Calories</span>
+                          <span className="exercise-meta-chip">R² {c.r2_score}</span>
+                          <span className="exercise-meta-chip">MAE {c.mae} kcal</span>
+                        </div>
+                      </div>
+                    ))}
+                    {(intensityModel.candidates || []).map((c) => (
+                      <div className="exercise-item" key={`int-${c.type}`}>
+                        <p className="exercise-name">
+                          {c.type}
+                          {c.type === intensityModel.type ? " ✓" : ""}
+                        </p>
+                        <div className="exercise-meta">
+                          <span className="exercise-meta-chip">Intensity</span>
+                          <span className="exercise-meta-chip">
+                            Accuracy {Math.round(c.accuracy * 100)}%
+                          </span>
+                          <span className="exercise-meta-chip">F1 {c.f1_macro}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
 
               <p className="sub-heading" style={{ marginTop: "20px" }}>
                 Input features used by both models

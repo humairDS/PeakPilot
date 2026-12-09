@@ -25,7 +25,7 @@ function Sidebar({ profile }) {
         <div className="sidebar-nav">
           <div className="nav-group">
             <p className="nav-group-title">Overview</p>
-            <NavLink to="/" className={navLinkClass}>
+            <NavLink to="/" end className={navLinkClass}>
               Dashboard
             </NavLink>
           </div>
@@ -34,6 +34,9 @@ function Sidebar({ profile }) {
             <p className="nav-group-title">Nutrition</p>
             <NavLink to="/meal" className={navLinkClass}>
               Meal Plan
+            </NavLink>
+            <NavLink to="/diet-check" className={navLinkClass}>
+              Diet Check
             </NavLink>
           </div>
 

@@ -25,6 +25,9 @@ class Progress(db.Model):
 
     workout_completed = db.Column(db.Boolean, default=False)
 
+    # Did the user follow the meal plan that day? (None = not answered)
+    diet_followed = db.Column(db.Boolean, nullable=True)
+
     notes = db.Column(db.Text)
 
     created_at = db.Column(

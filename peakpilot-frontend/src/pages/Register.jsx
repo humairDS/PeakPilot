@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { registerUser } from "../services/auth";
+import { errorMessage } from "../services/api";
 
 function Register() {
   const navigate = useNavigate();
@@ -14,6 +15,7 @@ function Register() {
   });
 
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -29,16 +31,16 @@ function Register() {
 
     try {
       setLoading(true);
+      setError(null);
 
       const res = await registerUser(formData);
 
       localStorage.setItem("token", res.data?.access_token || res.access_token);
 
-      alert("Registration successful");
-      navigate("/");
+      // New accounts start on the profile page: plans need profile data.
+      navigate("/profile");
     } catch (err) {
-      console.error("Register failed:", err);
-      alert(err?.response?.data?.error || "Registration failed");
+      setError(errorMessage(err, "Registration failed"));
     } finally {
       setLoading(false);
     }
@@ -50,6 +52,8 @@ function Register() {
         <h1 className="text-3xl font-bold mb-2">Create Account</h1>
         <p className="mb-6 opacity-80">Start your PeakPilot journey</p>
 
+        {error && <div className="inline-alert error">{error}</div>}
+
         <form onSubmit={handleRegister}>
           <div className="grid grid-cols-2 gap-3 mb-4">
             <input
@@ -59,6 +63,7 @@ function Register() {
               placeholder="First name"
               value={formData.first_name}
               onChange={handleChange}
+              required
             />
 
             <input
@@ -68,6 +73,7 @@ function Register() {
               placeholder="Last name"
               value={formData.last_name}
               onChange={handleChange}
+              required
             />
           </div>
 
@@ -78,6 +84,7 @@ function Register() {
             placeholder="Username"
             value={formData.username}
             onChange={handleChange}
+            required
           />
 
           <input
@@ -87,15 +94,18 @@ function Register() {
             placeholder="Email"
             value={formData.email}
             onChange={handleChange}
+            required
           />
 
           <input
             type="password"
             name="password"
             className="input mb-6 w-full"
-            placeholder="Password"
+            placeholder="Password (min. 8 characters)"
+            minLength={8}
             value={formData.password}
             onChange={handleChange}
+            required
           />
 
           <button

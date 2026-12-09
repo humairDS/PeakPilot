@@ -1,9 +1,14 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { loginUser } from "../services/auth";
+import { errorMessage } from "../services/api";
 
 function Login() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const [error, setError] = useState(
+    searchParams.get("expired") ? "Your session expired. Please log in again." : null
+  );
 
   const [formData, setFormData] = useState({
     email: "",
@@ -26,6 +31,7 @@ function Login() {
 
     try {
       setLoading(true);
+      setError(null);
 
       const res = await loginUser(formData);
 
@@ -33,8 +39,7 @@ function Login() {
 
       navigate("/");
     } catch (err) {
-      console.error("Login failed:", err);
-      alert(err?.response?.data?.error || "Login failed");
+      setError(errorMessage(err, "Login failed"));
     } finally {
       setLoading(false);
     }
@@ -46,6 +51,8 @@ function Login() {
         <h1 className="text-3xl font-bold mb-2">Login</h1>
         <p className="mb-6 opacity-80">Welcome back to PeakPilot</p>
 
+        {error && <div className="inline-alert error">{error}</div>}
+
         <form onSubmit={handleLogin}>
           <input
             type="email"
@@ -54,6 +61,7 @@ function Login() {
             placeholder="Email"
             value={formData.email}
             onChange={handleChange}
+            required
           />
 
           <input
@@ -63,6 +71,7 @@ function Login() {
             placeholder="Password"
             value={formData.password}
             onChange={handleChange}
+            required
           />
 
           <button

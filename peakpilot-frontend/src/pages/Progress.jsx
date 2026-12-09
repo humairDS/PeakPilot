@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import Layout from "../components/layout/Layout";
 import { getProgress, addProgress } from "../services/progress";
 import { getDashboard } from "../services/dashboard";
+import { errorMessage } from "../services/api";
 
 function Progress() {
   const [sidebarProfile, setSidebarProfile] = useState(null);
@@ -17,6 +19,7 @@ function Progress() {
     water: "",
     energy: "",
     workout_completed: false,
+    diet_followed: "",
     notes: "",
   });
 
@@ -57,7 +60,10 @@ function Progress() {
     setSaving(true);
 
     try {
-      await addProgress(formData);
+      const result = await addProgress({
+        ...formData,
+        diet_followed: formData.diet_followed === "" ? null : formData.diet_followed === "yes",
+      });
 
       setFormData({
         weight: "",
@@ -66,17 +72,17 @@ function Progress() {
         water: "",
         energy: "",
         workout_completed: false,
+        diet_followed: "",
         notes: "",
       });
 
       await fetchProgressData();
-      setStatusMsg({ type: "success", text: "Progress entry saved." });
+      setStatusMsg({ type: "success", text: result?.message || "Progress entry saved." });
     } catch (error) {
       console.error("Add progress failed:", error);
-      console.log("Backend error response:", error?.response?.data);
       setStatusMsg({
         type: "error",
-        text: "Failed to save your progress entry. Please try again.",
+        text: errorMessage(error, "Failed to save your progress entry. Please try again."),
       });
     } finally {
       setSaving(false);
@@ -100,7 +106,10 @@ function Progress() {
       <div className="page-header">
         <div className="page-title-block">
           <h1>Progress Tracker</h1>
-          <p>Log your daily stats to track trends and unlock achievements.</p>
+          <p>
+            Log your daily stats. After about a week on a meal plan, open{" "}
+            <Link to="/diet-check">Diet Check</Link> to see how accurate it has been.
+          </p>
         </div>
       </div>
 
@@ -110,7 +119,9 @@ function Progress() {
             <div>
               <h3 className="panel-title">Add Progress Entry</h3>
               <p className="panel-subtitle">
-                A quick daily check-in — only weight is required.
+                A quick daily check-in. Only weight is required. Weigh yourself in the
+                morning, before eating, for the most accurate Diet Check. Logging again
+                on the same day updates that day's entry.
               </p>
             </div>
           </div>
@@ -185,6 +196,19 @@ function Progress() {
                 />
               </div>
 
+              <div className="form-group">
+                <label>Followed meal plan today?</label>
+                <select
+                  name="diet_followed"
+                  value={formData.diet_followed}
+                  onChange={handleChange}
+                >
+                  <option value="">Not sure / skip</option>
+                  <option value="yes">Yes, mostly</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+
               <div className="checkbox-row">
                 <input
                   type="checkbox"
@@ -238,7 +262,7 @@ function Progress() {
           ) : (
             <div className="list-stack">
               {progressEntries.map((entry, index) => (
-                <div key={index} className="list-item">
+                <div key={entry.id ?? index} className="list-item">
                   <div className="entry-stat-grid">
                     <div className="entry-stat">
                       <div className="entry-stat-label">Weight</div>
@@ -278,13 +302,22 @@ function Progress() {
 
                   <div className="entry-footer">
                     <span>{entry.created_at || "N/A"}</span>
-                    <span
-                      className={`badge ${
-                        entry.workout_completed ? "badge-success" : "badge-warning"
-                      }`}
-                    >
-                      {entry.workout_completed ? "Workout Done" : "No Workout"}
-                    </span>
+                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                      {entry.diet_followed != null && (
+                        <span
+                          className={`badge ${entry.diet_followed ? "badge-success" : "badge-warning"}`}
+                        >
+                          {entry.diet_followed ? "Diet followed" : "Diet missed"}
+                        </span>
+                      )}
+                      <span
+                        className={`badge ${
+                          entry.workout_completed ? "badge-success" : "badge-warning"
+                        }`}
+                      >
+                        {entry.workout_completed ? "Workout Done" : "No Workout"}
+                      </span>
+                    </div>
                   </div>
                 </div>
               ))}

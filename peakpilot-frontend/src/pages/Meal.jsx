@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import Layout from "../components/layout/Layout";
 import { getDashboard } from "../services/dashboard";
-import { getLatestMealPlan, regenerateMealPlan } from "../services/meal";
+import { Link } from "react-router-dom";
+import { errorMessage } from "../services/api";
+import { formatGrams, getLatestMealPlan, regenerateMealPlan } from "../services/meal";
 
 function Meal() {
   const [profile, setProfile] = useState(null);
@@ -34,10 +36,9 @@ function Meal() {
       setRegenerating(true);
       await regenerateMealPlan();
       await fetchMealData();
-      setStatusMsg({ type: "success", text: "Meal plan regenerated successfully." });
+      setStatusMsg({ type: "success", text: "New meal plan created." });
     } catch (error) {
-      console.error("Meal regenerate failed:", error);
-      setStatusMsg({ type: "error", text: "Failed to regenerate meal plan." });
+      setStatusMsg({ type: "error", text: errorMessage(error, "Failed to generate a meal plan.") });
     } finally {
       setRegenerating(false);
     }
@@ -57,13 +58,18 @@ function Meal() {
 
   // meal_plan is an array of { meal, foods, calories }
   const meals = Array.isArray(mealData?.meal_plan) ? mealData.meal_plan : [];
+  const hasPlan = meals.length > 0;
 
   return (
     <Layout profile={profile}>
       <div className="page-header">
         <div className="page-title-block">
           <h1>Meal Plan</h1>
-          <p>Your latest AI-generated, personalized nutrition plan.</p>
+          <p>
+            Your latest AI-generated nutrition plan. Regenerating uses your progress logs
+            and, after a week of weigh-ins, the calorie target from{" "}
+            <Link to="/diet-check">Diet Check</Link>.
+          </p>
         </div>
         <div className="page-actions">
           <button
@@ -71,7 +77,11 @@ function Meal() {
             onClick={handleRegenerate}
             disabled={regenerating}
           >
-            {regenerating ? "Regenerating..." : "Regenerate Meal Plan"}
+            {regenerating
+              ? "Generating (up to a minute)..."
+              : hasPlan
+              ? "Regenerate Meal Plan"
+              : "Generate Meal Plan"}
           </button>
         </div>
       </div>
@@ -88,15 +98,15 @@ function Meal() {
           </div>
           <div className="calorie-summary-tile">
             <div className="entry-stat-label">Protein</div>
-            <div className="calorie-summary-value">{mealData.protein ?? "--"}g</div>
+            <div className="calorie-summary-value">{formatGrams(mealData.protein)}</div>
           </div>
           <div className="calorie-summary-tile">
             <div className="entry-stat-label">Carbs</div>
-            <div className="calorie-summary-value">{mealData.carbs ?? "--"}g</div>
+            <div className="calorie-summary-value">{formatGrams(mealData.carbs)}</div>
           </div>
           <div className="calorie-summary-tile">
             <div className="entry-stat-label">Fat</div>
-            <div className="calorie-summary-value">{mealData.fat ?? "--"}g</div>
+            <div className="calorie-summary-value">{formatGrams(mealData.fat)}</div>
           </div>
         </div>
       )}
@@ -105,7 +115,7 @@ function Meal() {
         <div className="meal-card">
           <div className="panel-body">
             <div className="empty-state">
-              No meal plan found yet — click "Regenerate Meal Plan" to create one.
+              No meal plan yet. Complete your profile, then click "Generate Meal Plan".
             </div>
           </div>
         </div>

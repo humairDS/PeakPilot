@@ -1,21 +1,56 @@
 {
   "calorie_model": {
-    "type": "RandomForestRegressor",
-    "mae": 138.86,
-    "r2_score": 0.9159,
-    "test_samples": 1200
+    "type": "HistGradientBoostingRegressor",
+    "mae": 127.84,
+    "r2_score": 0.9317,
+    "test_samples": 1200,
+    "candidates": [
+      {
+        "type": "LinearRegression",
+        "mae": 134.24,
+        "r2_score": 0.9244
+      },
+      {
+        "type": "RandomForestRegressor",
+        "mae": 143.31,
+        "r2_score": 0.9114
+      },
+      {
+        "type": "HistGradientBoostingRegressor",
+        "mae": 127.84,
+        "r2_score": 0.9317
+      }
+    ]
   },
   "intensity_model": {
-    "type": "RandomForestClassifier",
-    "accuracy": 0.8,
-    "f1_macro": 0.7706,
+    "type": "LogisticRegression",
+    "accuracy": 0.8033,
+    "f1_macro": 0.7746,
     "test_samples": 1200,
     "classes": [
       "High",
       "Low",
       "Moderate"
+    ],
+    "candidates": [
+      {
+        "type": "LogisticRegression",
+        "accuracy": 0.8033,
+        "f1_macro": 0.7746
+      },
+      {
+        "type": "RandomForestClassifier",
+        "accuracy": 0.7992,
+        "f1_macro": 0.7717
+      },
+      {
+        "type": "HistGradientBoostingClassifier",
+        "accuracy": 0.7958,
+        "f1_macro": 0.7607
+      }
     ]
   },
+  "sklearn_version": "1.9.0",
   "feature_columns": [
     "age",
     "height",
