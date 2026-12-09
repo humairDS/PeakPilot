@@ -1,4 +1,5 @@
 import Sidebar from "./Sidebar";
+import MobileTabBar from "./MobileTabBar";
 
 function Layout({ children, profile }) {
   return (
@@ -8,6 +9,8 @@ function Layout({ children, profile }) {
       <main className="app-main">
         <div className="app-content">{children}</div>
       </main>
+
+      <MobileTabBar />
     </div>
   );
 }

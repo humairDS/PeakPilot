@@ -1,28 +1,54 @@
+import { useEffect, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
+import { FiDownload, FiMenu, FiX } from "react-icons/fi";
+import { canInstall, promptInstall, subscribeInstall } from "../../services/pwa";
 
 function Sidebar({ profile }) {
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false); // phone menu
+  const [installable, setInstallable] = useState(canInstall);
+
+  useEffect(() => subscribeInstall(() => setInstallable(canInstall())), []);
+
+  // Stop the page behind the open phone menu from scrolling.
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
 
   const handleLogout = () => {
     localStorage.removeItem("token");
     navigate("/login");
   };
 
-  const navLinkClass = ({ isActive }) =>
-    isActive ? "nav-item active" : "nav-item";
+  const closeMenu = () => setMenuOpen(false);
+
+  const navLinkClass = ({ isActive }) => (isActive ? "nav-item active" : "nav-item");
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${menuOpen ? "open" : ""}`}>
       <div>
         <div className="sidebar-brand">
-          <div className="sidebar-brand-icon">P</div>
+          <img className="sidebar-brand-logo" src="/favicon.svg" alt="" width="48" height="48" />
           <div className="sidebar-brand-text">
             <h2>PeakPilot</h2>
             <span>Fitness Command Center</span>
           </div>
+
+          <button
+            type="button"
+            className="sidebar-menu-toggle"
+            aria-label={menuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? <FiX /> : <FiMenu />}
+          </button>
         </div>
 
-        <div className="sidebar-nav">
+        <nav className="sidebar-nav" onClick={closeMenu}>
           <div className="nav-group">
             <p className="nav-group-title">Overview</p>
             <NavLink to="/" end className={navLinkClass}>
@@ -63,14 +89,18 @@ function Sidebar({ profile }) {
               Profile
             </NavLink>
           </div>
-        </div>
+        </nav>
       </div>
 
       <div className="sidebar-footer">
+        {installable && (
+          <button type="button" className="install-btn" onClick={promptInstall}>
+            <FiDownload /> Install app
+          </button>
+        )}
+
         <div className="sidebar-user-card">
-          <div className="avatar">
-            {(profile?.first_name?.[0] || "U").toUpperCase()}
-          </div>
+          <div className="avatar">{(profile?.first_name?.[0] || "U").toUpperCase()}</div>
 
           <div className="sidebar-user-info">
             <p>{profile?.first_name || "User"}</p>
